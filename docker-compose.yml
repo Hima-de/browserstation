@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  # Main API service
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8050:8050"
+    environment:
+      - BROWSERSTATION_API_KEY=${BROWSERSTATION_API_KEY:-}
+      - DATABASE_URL=sqlite+aiosqlite:///./browserstation.db
+      - RAY_ADDRESS=auto
+      - CORS_ORIGINS=http://localhost:3000
+      - DEBUG=false
+      - ENABLE_METRICS=true
+    volumes:
+      - ./data:/opt/app/data
+      - ./recordings:/tmp/recordings
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8050/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Metrics endpoint (optional)
+  # metrics:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   command: ["python", "-m", "app.metrics_server"]
+  #   ports:
+  #     - "9090:9090"
+
+  # Dashboard (Next.js)
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: ../Dockerfile.dashboard
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://api:8050
+      - NEXT_PUBLIC_API_KEY=${BROWSERSTATION_API_KEY:-}
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  data:
+  recordings:
