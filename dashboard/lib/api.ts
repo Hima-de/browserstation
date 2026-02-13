@@ -64,7 +64,6 @@ class APIClient {
     })
     if (!response.ok) throw new Error('Failed to list browsers')
     const data = await response.json()
-    // Map browser_id to id for consistency
     interface ApiBrowserInfo {
       browser_id: string
       state: 'ALIVE' | 'PENDING' | 'DEAD'
@@ -76,6 +75,32 @@ class APIClient {
       state: browser.state,
       websocket_url: browser.websocket_url
     }))
+  }
+
+  async listBrowsersPaginated(page: number = 1, pageSize: number = 20, state?: string): Promise<{browsers: BrowserInfo[], total: number, page: number, page_size: number}> {
+    const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) })
+    if (state) params.append('state', state)
+    const response = await fetch(`${API_URL}/browsers?${params}`, {
+      headers: this.headers,
+    })
+    if (!response.ok) throw new Error('Failed to list browsers')
+    const data = await response.json()
+    interface ApiBrowserInfo {
+      browser_id: string
+      state: 'ALIVE' | 'PENDING' | 'DEAD'
+      websocket_url: string
+    }
+    return {
+      browsers: data.browsers.map((browser: ApiBrowserInfo) => ({
+        id: browser.browser_id,
+        browser_id: browser.browser_id,
+        state: browser.state,
+        websocket_url: browser.websocket_url
+      })),
+      total: data.total,
+      page: data.page,
+      page_size: data.page_size
+    }
   }
 
   async createBrowser(): Promise<CreateBrowserResponse> {

@@ -1,0 +1,212 @@
+/**
+ * BrowserStation JS SDK - Usage Examples
+ * 
+ * Include the SDK: <script src="browserstation-js/index.js"></script>
+ */
+
+// Example 1: Basic Usage
+async function basicExample() {
+  const client = new BrowserStation({
+    apiKey: 'your-api-key',
+    baseUrl: 'http://localhost:8050'
+  });
+
+  // Check health
+  const health = await client.health();
+  console.log('Status:', health.status);
+
+  // Create browser with config builder
+  const config = new BrowserConfig()
+    .viewport(1920, 1080)
+    .stealth('advanced')
+    .headless(true)
+    .build();
+
+  const session = await client.createBrowser(config);
+  console.log('Browser ID:', session.browserId);
+
+  // Connect to browser
+  await session.connect();
+
+  // Navigate
+  await session.navigate('https://example.com');
+  
+  // Get title
+  const result = await session.evaluate('document.title');
+  console.log('Title:', result.result.result.value);
+
+  // Screenshot
+  const screenshot = await session.screenshot();
+  console.log('Screenshot captured');
+
+  // Close
+  await session.delete();
+}
+
+
+// Example 2: With Projects and Contexts
+async function projectExample() {
+  const client = new BrowserStation({
+    apiKey: 'your-api-key',
+    baseUrl: 'http://localhost:8050'
+  });
+
+  // Create a project
+  const project = await client.createProject('My Project', 'advanced');
+  console.log('Project:', project.project_id);
+
+  // Create a context for session persistence
+  const context = await client.createContext('Login Session', project.project_id);
+  console.log('Context:', context.context_id);
+
+  // Create browser with project and context
+  const session = await client.createBrowser({
+    project_id: project.project_id,
+    context_id: context.context_id,
+    stealth: 'advanced',
+  });
+
+  await session.connect();
+
+  // Do login flow once
+  await session.navigate('https://github.com/login');
+  await session.evaluate("document.querySelector('#username').value = 'user'");
+  await session.evaluate("document.querySelector('#password').value = 'pass'");
+  await session.evaluate("document.querySelector('form').submit()");
+
+  // Save session state to context
+  await client.updateContext(context.context_id, session.browserId);
+
+  // Later, create new browser with same context
+  const session2 = await client.createBrowser({
+    context_id: context.context_id,  // Will have login!
+  });
+
+  await session2.connect();
+  // Already logged in!
+
+  await session.delete();
+  await session2.delete();
+}
+
+
+// Example 3: Proxy Support
+async function proxyExample() {
+  const client = new BrowserStation({
+    apiKey: 'your-api-key',
+    baseUrl: 'http://localhost:8050'
+  });
+
+  const session = await client.createBrowser({
+    proxy: {
+      enabled: true,
+      host: 'proxy.example.com',
+      port: 8080,
+      username: 'user',
+      password: 'pass',
+      protocol: 'http',
+    },
+    stealth: 'advanced',
+  });
+
+  await session.connect();
+  await session.navigate('https://ipinfo.io');  // Shows proxy IP
+  
+  await session.delete();
+}
+
+
+// Example 4: Recording
+async function recordingExample() {
+  const client = new BrowserStation({
+    apiKey: 'your-api-key',
+    baseUrl: 'http://localhost:8050'
+  });
+
+  const session = await client.createBrowser();
+
+  // Start recording
+  await session.startRecording();
+
+  await session.connect();
+  await session.navigate('https://example.com');
+
+  // Do some actions
+  await session.evaluate('document.body.style.background = "red"');
+
+  // Stop recording and get video
+  const result = await session.stopRecording();
+  console.log('Recording URL:', result.recording_url);
+
+  await session.delete();
+}
+
+
+// Example 5: Using existing browser
+async function existingBrowser() {
+  const client = new BrowserStation({
+    apiKey: 'your-api-key',
+    baseUrl: 'http://localhost:8050'
+  });
+
+  const browserId = 'existing-browser-id';
+  const session = new BrowserSession(browserId, client);
+
+  await session.connect();
+
+  // Use CDP commands directly
+  await session.sendCommand('Page.navigate', { url: 'https://example.com' });
+
+  session.on('message', (data) => {
+    console.log('CDP Event:', data);
+  });
+
+  // Cleanup
+  session.disconnect();
+}
+
+
+// Example 6: React Integration
+function ReactExample() {
+  const [client, setClient] = useState(null);
+  const [session, setSession] = useState(null);
+  const [status, setStatus] = useState('idle');
+
+  useEffect(() => {
+    const c = new BrowserStation({
+      apiKey: process.env.REACT_APP_BROWSERSTATION_KEY,
+    });
+    setClient(c);
+  }, []);
+
+  const createBrowser = async () => {
+    setStatus('creating');
+    const s = await client.createBrowser({ stealth: 'advanced' });
+    await s.connect();
+    setSession(s);
+    setStatus('ready');
+  };
+
+  const navigate = async (url) => {
+    await session.navigate(url);
+  };
+
+  const screenshot = async () => {
+    const data = await session.screenshot();
+    // data.result.data contains base64 image
+  };
+
+  return (
+    <div>
+      <button onClick={createBrowser} disabled={status !== 'idle'}>
+        Start Browser
+      </button>
+      {session && (
+        <div>
+          <button onClick={() => navigate('https://google.com')}>Go to Google</button>
+          <button onClick={screenshot}>Screenshot</button>
+        </div>
+      )}
+    </div>
+  );
+}

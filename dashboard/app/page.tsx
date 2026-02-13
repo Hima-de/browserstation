@@ -4,9 +4,9 @@ import { useState, useEffect } from "react"
 // import { Card, CardContent } from "@/components/ui/card"
 import { Slider } from "@/components/ui/slider"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Label, PolarGrid, PolarRadiusAxis, RadialBar, RadialBarChart, Pie, PieChart } from "recharts"
-import { ChartLegend, ChartLegendContent } from "@/components/ui/chart"
+import { Label, PolarGrid, PolarRadiusAxis, RadialBar, RadialBarChart } from "recharts"
 import { type ChartConfig, ChartContainer } from "@/components/ui/chart"
+import Image from "next/image"
 import { Copy, Trash2, Clock, AlertCircle, Plus, RefreshCw } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -32,12 +32,6 @@ const memoryChartConfig = {
   available: {
     label: "Available",
     color: "hsl(280, 60%, 55%)",  // Purple for Memory
-  },
-} satisfies ChartConfig
-
-const statusChartConfig = {
-  agents: {
-    label: "Agents",
   },
 } satisfies ChartConfig
 
@@ -122,12 +116,6 @@ export default function AgentMonitor() {
     if (filter === "pending") return agent.state === "PENDING"
     return true
   })
-  
-  const statusChartData = [
-    { status: "alive", agents: clusterStatus?.browsers.alive || 0, fill: "var(--color-alive)" },
-    { status: "pending", agents: clusterStatus?.browsers.pending || 0, fill: "var(--color-pending)" },
-    { status: "dead", agents: clusterStatus?.browsers.dead || 0, fill: "var(--color-dead)" },
-  ]
 
   return (
     <div className="px-12 py-12 pb-20 min-h-screen bg-white">
@@ -139,7 +127,7 @@ export default function AgentMonitor() {
                 <div className="h-12 w-64 bg-gray-200 rounded animate-pulse mb-1" />
               ) : (
                 <div className="flex items-center gap-3 items-center">
-                  <img src="/logo.png" alt="Browserstation Logo" className="h-12 w-12" />
+                  <Image src="/logo.png" alt="Browserstation Logo" width={48} height={48} className="h-12 w-12" />
                   <h1 className="text-5xl font-bold">Browserstation</h1>
                 </div>
               )}
